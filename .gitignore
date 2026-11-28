@@ -1,0 +1,57 @@
+# === Secrets & environment (NEVER commit) ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+**/credentials.json
+
+# === Node / Next.js ===
+node_modules/
+.next/
+out/
+build/
+dist/
+.turbo/
+*.tsbuildinfo
+.vercel/
+coverage/
+playwright-report/
+test-results/
+
+# === Go ===
+bin/
+*.exe
+*.test
+*.out
+vendor/
+__debug_bin*
+
+# === Python (ML / scoring tooling) ===
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+
+# === 3D assets (large / generated) ===
+*.blend1
+*.blend2
+# Source .blend files are tracked; exported compressed GLBs live in object storage.
+
+# === Docker / data volumes ===
+pgdata/
+redisdata/
+miniodata/
+
+# === IDE / OS ===
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.log
