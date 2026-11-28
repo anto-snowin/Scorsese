@@ -43,7 +43,7 @@ export default function Home() {
             </Link>
           </nav>
           <Link
-            href="#"
+            href="/login"
             className="rounded-[--radius] border border-gold/40 px-4 py-2 text-sm text-gold transition-colors hover:border-gold hover:bg-gold/10"
           >
             Sign in

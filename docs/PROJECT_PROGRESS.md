@@ -2,14 +2,31 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-29 · **Current phase:** 1 (Project Foundation)
+**Last updated:** 2026-11-29 · **Current phase:** 2 → 3
 
 ## Phase status
 | Phase | Title | Status | Commit |
 |------:|-------|--------|--------|
 | 0 | Research & Architecture | 🟢 Complete (pushed) | `dd797d8` (rewritten author) |
-| 1 | Project Foundation | 🟢 Complete (verified) | `c675fe7`+ |
-| 2 | Authentication & Security | ⬜ Not started | — |
+| 1 | Project Foundation | 🟢 Complete (verified) | `99576c0` |
+| 2 | Authentication & Security | 🟢 Complete (verified) | (this commit) |
+| 3 | Venue & Event Management | 🟡 Next | — |
+
+## Phase 2 — Authentication & Security (verified)
+- **Schema (migration 0002):** users, roles, permissions, user_roles, role_permissions, sessions, audit_logs; seeded roles (customer/venue_admin/super_admin) + permissions.
+- **Backend:** Argon2id password hashing (PHC format, constant-time verify); server-side revocable sessions (only token hash stored); HttpOnly/SameSite/Secure(prod) cookies; register/login/logout/me; RBAC middleware (deny-by-default); Redis-backed per-IP rate limiting; account lockout after 5 fails; append-only audit logging; sanitized error envelope; mass-assignment protection (DisallowUnknownFields).
+- **Admin provisioning:** `cmd/adminctl` — password via env (not argv), no hardcoded creds, no public admin registration.
+- **Protected admin endpoints:** /admin/stats, /admin/users, /admin/audit-logs (each RequireAuth + RequirePermission).
+- **Frontend:** luxury login + register pages, typed API client (no secrets client-side).
+- **CI:** backend job now runs Postgres+Redis services, applies migrations, runs unit+integration tests.
+
+### Phase 2 acceptance — ALL PASS ✅
+- [x] Customers cannot access admin operations (live: customer → /admin/stats = **403**)
+- [x] Unauthenticated users cannot access protected endpoints (401 on /me and /admin/*)
+- [x] Admin authorization enforced server-side (RequirePermission on every admin route)
+- [x] Security tests pass (Go unit + integration; live E2E: register/login/RBAC/rate-limit/lockout)
+- [x] Rate limiting verified (11th auth req/min/IP → **429**)
+- [x] Cookie is HttpOnly + SameSite=Lax (Secure in prod)
 | 3 | Venue & Event Management | ⬜ Not started | — |
 | 4 | Cinema 3D Visualization | ⬜ Not started | — |
 | 5 | Stadium 3D Visualization | ⬜ Not started | — |

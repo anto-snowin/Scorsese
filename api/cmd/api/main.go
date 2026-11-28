@@ -14,6 +14,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/anto-snowin/scorsese/api/internal/admin"
+	"github.com/anto-snowin/scorsese/api/internal/audit"
+	"github.com/anto-snowin/scorsese/api/internal/auth"
+	"github.com/anto-snowin/scorsese/api/internal/authz"
 	"github.com/anto-snowin/scorsese/api/internal/health"
 	"github.com/anto-snowin/scorsese/api/internal/middleware"
 	"github.com/anto-snowin/scorsese/api/internal/platform/cache"
@@ -32,8 +36,7 @@ func main() {
 func run() error {
 	cfg, err := config.Load()
 	if err != nil {
-		// Fail securely: do not boot with invalid/missing configuration.
-		return err
+		return err // fail securely on invalid/missing config
 	}
 
 	logger := logging.New(cfg.LogLevel)
@@ -55,11 +58,39 @@ func run() error {
 	defer func() { _ = redis.Close() }()
 	logger.Info("connected to redis")
 
+	// Wire domain services.
+	auditLog := audit.New(db.Pool, logger)
+	authRepo := auth.NewPgRepository(db.Pool)
+	authSvc := auth.NewService(authRepo, auditLog, cfg.SessionTTL)
+	authHandler := auth.NewHandler(authSvc, cfg.SessionCookieName, cfg.CookieSecure(), cfg.SessionTTL)
+	guard := authz.NewMiddleware(authSvc, cfg.SessionCookieName)
+	adminHandler := admin.NewHandler(db.Pool)
 	healthHandler := &health.Handler{DB: db, Redis: redis}
 
+	// Rate limiters (per client IP).
+	authLimiter := middleware.NewRateLimiter(redis.Client, 10, time.Minute, "auth")
+
 	mux := http.NewServeMux()
+
+	// Health.
 	mux.HandleFunc("GET /healthz", healthHandler.Live)
 	mux.HandleFunc("GET /readyz", healthHandler.Ready)
+
+	// Auth (rate-limited).
+	mux.Handle("POST /api/v1/auth/register", authLimiter.Middleware(http.HandlerFunc(authHandler.Register)))
+	mux.Handle("POST /api/v1/auth/login", authLimiter.Middleware(http.HandlerFunc(authHandler.Login)))
+	mux.HandleFunc("POST /api/v1/auth/logout", authHandler.Logout)
+
+	// Authenticated user.
+	mux.Handle("GET /api/v1/me", guard.RequireAuth(http.HandlerFunc(authHandler.Me)))
+
+	// Admin (deny-by-default: RequireAuth + RequirePermission on every route).
+	mux.Handle("GET /api/v1/admin/stats",
+		protect(guard, "admin:read", adminHandler.Stats))
+	mux.Handle("GET /api/v1/admin/users",
+		protect(guard, "user:manage", adminHandler.Users))
+	mux.Handle("GET /api/v1/admin/audit-logs",
+		protect(guard, "audit:read", adminHandler.AuditLogs))
 
 	handler := middleware.Chain(mux,
 		middleware.RequestID,
@@ -76,10 +107,9 @@ func run() error {
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
-		MaxHeaderBytes:    1 << 20, // 1 MiB request header limit
+		MaxHeaderBytes:    1 << 20,
 	}
 
-	// Graceful shutdown on SIGINT/SIGTERM.
 	shutdownErr := make(chan error, 1)
 	go func() {
 		stop := make(chan os.Signal, 1)
@@ -96,4 +126,9 @@ func run() error {
 		return fmt.Errorf("server: %w", err)
 	}
 	return <-shutdownErr
+}
+
+// protect chains RequireAuth -> RequirePermission -> handler for an admin route.
+func protect(guard *authz.Middleware, permission string, h http.HandlerFunc) http.Handler {
+	return guard.RequireAuth(guard.RequirePermission(permission)(h))
 }

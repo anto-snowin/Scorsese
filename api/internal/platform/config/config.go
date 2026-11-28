@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type AppEnv string
@@ -33,8 +34,14 @@ type Config struct {
 	RedisURL    string // secret
 	JWTSecret   string // secret
 
+	SessionCookieName string
+	SessionTTL        time.Duration
+
 	LogLevel string
 }
+
+// CookieSecure reports whether session cookies should set the Secure flag.
+func (c *Config) CookieSecure() bool { return c.IsProduction() }
 
 // Load reads configuration from the environment and validates it.
 func Load() (*Config, error) {
@@ -46,7 +53,11 @@ func Load() (*Config, error) {
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		RedisURL:    os.Getenv("REDIS_URL"),
 		JWTSecret:   os.Getenv("JWT_SECRET"),
-		LogLevel:    getenv("LOG_LEVEL", "info"),
+
+		SessionCookieName: getenv("SESSION_COOKIE_NAME", "scorsese_session"),
+		SessionTTL:        time.Duration(getenvInt("SESSION_TTL_MINUTES", 60)) * time.Minute,
+
+		LogLevel: getenv("LOG_LEVEL", "info"),
 	}
 	if err := c.validate(); err != nil {
 		return nil, err
