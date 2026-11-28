@@ -29,7 +29,13 @@ backend:       ## run the API (reads .env via your shell/dotenv)
 tidy:
 	cd api && go mod tidy
 
-test:          ## run Go tests
+seed:          ## populate a demo cinema (needs DATABASE_URL)
+	cd api && go run ./cmd/seed
+
+admin:         ## provision an admin (needs DATABASE_URL + ADMIN_PASSWORD); make admin EMAIL=a@b.com ROLE=super_admin
+	cd api && go run ./cmd/adminctl -email "$(EMAIL)" -role "$(ROLE)"
+
+test:          ## run Go tests (set TEST_DATABASE_URL to include integration tests)
 	cd api && go test ./...
 
 ## Frontend (Next.js)

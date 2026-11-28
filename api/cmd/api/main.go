@@ -18,12 +18,14 @@ import (
 	"github.com/anto-snowin/scorsese/api/internal/audit"
 	"github.com/anto-snowin/scorsese/api/internal/auth"
 	"github.com/anto-snowin/scorsese/api/internal/authz"
+	"github.com/anto-snowin/scorsese/api/internal/events"
 	"github.com/anto-snowin/scorsese/api/internal/health"
 	"github.com/anto-snowin/scorsese/api/internal/middleware"
 	"github.com/anto-snowin/scorsese/api/internal/platform/cache"
 	"github.com/anto-snowin/scorsese/api/internal/platform/config"
 	"github.com/anto-snowin/scorsese/api/internal/platform/database"
 	"github.com/anto-snowin/scorsese/api/internal/platform/logging"
+	"github.com/anto-snowin/scorsese/api/internal/venues"
 )
 
 func main() {
@@ -65,6 +67,8 @@ func run() error {
 	authHandler := auth.NewHandler(authSvc, cfg.SessionCookieName, cfg.CookieSecure(), cfg.SessionTTL)
 	guard := authz.NewMiddleware(authSvc, cfg.SessionCookieName)
 	adminHandler := admin.NewHandler(db.Pool)
+	venuesHandler := venues.NewHandler(venues.NewService(venues.NewRepository(db.Pool)))
+	eventsHandler := events.NewHandler(events.NewService(events.NewRepository(db.Pool)))
 	healthHandler := &health.Handler{DB: db, Redis: redis}
 
 	// Rate limiters (per client IP).
@@ -84,6 +88,14 @@ func run() error {
 	// Authenticated user.
 	mux.Handle("GET /api/v1/me", guard.RequireAuth(http.HandlerFunc(authHandler.Me)))
 
+	// Public catalog reads.
+	mux.HandleFunc("GET /api/v1/venues", venuesHandler.ListPublic)
+	mux.HandleFunc("GET /api/v1/venues/{id}", venuesHandler.Get)
+	mux.HandleFunc("GET /api/v1/venues/{id}/seatmap", venuesHandler.SeatMap)
+	mux.HandleFunc("GET /api/v1/events", eventsHandler.ListPublic)
+	mux.HandleFunc("GET /api/v1/events/{id}", eventsHandler.Get)
+	mux.HandleFunc("GET /api/v1/schedules/{id}/seatmap", eventsHandler.ScheduleSeatmap)
+
 	// Admin (deny-by-default: RequireAuth + RequirePermission on every route).
 	mux.Handle("GET /api/v1/admin/stats",
 		protect(guard, "admin:read", adminHandler.Stats))
@@ -91,6 +103,34 @@ func run() error {
 		protect(guard, "user:manage", adminHandler.Users))
 	mux.Handle("GET /api/v1/admin/audit-logs",
 		protect(guard, "audit:read", adminHandler.AuditLogs))
+
+	// Admin — venue & geometry management.
+	mux.Handle("GET /api/v1/admin/venues",
+		protect(guard, "admin:read", venuesHandler.ListAdmin))
+	mux.Handle("POST /api/v1/admin/venues",
+		protect(guard, "venue:create", venuesHandler.Create))
+	mux.Handle("POST /api/v1/admin/venues/{id}/publish",
+		protect(guard, "venue:update", venuesHandler.Publish))
+	mux.Handle("PATCH /api/v1/admin/venues/{id}/calibration",
+		protect(guard, "venue:calibrate", venuesHandler.Calibrate))
+	mux.Handle("POST /api/v1/admin/venues/{id}/sections",
+		protect(guard, "venue:geometry:write", venuesHandler.CreateSection))
+	mux.Handle("POST /api/v1/admin/sections/{id}/seats",
+		protect(guard, "venue:geometry:write", venuesHandler.CreateSeats))
+	mux.Handle("POST /api/v1/admin/venues/{id}/targets",
+		protect(guard, "venue:geometry:write", venuesHandler.CreateTarget))
+	mux.Handle("POST /api/v1/admin/venues/{id}/obstacles",
+		protect(guard, "venue:geometry:write", venuesHandler.CreateObstacle))
+
+	// Admin — events, schedules, inventory.
+	mux.Handle("POST /api/v1/admin/events",
+		protect(guard, "event:create", eventsHandler.Create))
+	mux.Handle("POST /api/v1/admin/events/{id}/publish",
+		protect(guard, "event:update", eventsHandler.Publish))
+	mux.Handle("POST /api/v1/admin/events/{id}/schedules",
+		protect(guard, "event:create", eventsHandler.CreateSchedule))
+	mux.Handle("POST /api/v1/admin/schedules/{id}/inventory",
+		protect(guard, "inventory:write", eventsHandler.GenerateInventory))
 
 	handler := middleware.Chain(mux,
 		middleware.RequestID,

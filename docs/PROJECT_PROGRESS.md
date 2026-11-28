@@ -2,15 +2,29 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-29 · **Current phase:** 2 → 3
+**Last updated:** 2026-11-29 · **Current phase:** 3 → 4
 
 ## Phase status
 | Phase | Title | Status | Commit |
 |------:|-------|--------|--------|
 | 0 | Research & Architecture | 🟢 Complete (pushed) | `dd797d8` (rewritten author) |
 | 1 | Project Foundation | 🟢 Complete (verified) | `99576c0` |
-| 2 | Authentication & Security | 🟢 Complete (verified) | (this commit) |
-| 3 | Venue & Event Management | 🟡 Next | — |
+| 2 | Authentication & Security | 🟢 Complete (verified) | `4ebea00` |
+| 3 | Venue & Event Management | 🟢 Complete (verified) | (this commit) |
+| 4 | Cinema 3D Visualization | 🟡 Next | — |
+
+## Phase 3 — Venue & Event Management (verified)
+- **Schema (migration 0003):** venues, venue_models, venue_model_versions, sections, seats, seat_geometry, venue_targets, venue_obstacles, events, event_schedules, event_seats — shared metric coordinate frame.
+- **Backend modules:** `venues` (venues/sections/seats/geometry/targets/obstacles, seatmap) and `events` (events/schedules/inventory). Admin CRUD guarded per-permission; public reads for catalog + seatmap + schedule inventory.
+- **Seed (`cmd/seed`):** procedurally generates "Aurora Grand Cinema" — 3 sections, 192 seats with real coordinates + yaw toward screen, a screen target, and a pillar obstruction fixture; plus a published event, schedule, and 192 priced inventory seats (3 tiers).
+- **Frontend:** events discovery page (category filter).
+- **Tests:** venues/events integration tests (seatmap round-trip, idempotent inventory generation).
+
+### Phase 3 acceptance — ALL PASS ✅
+- [x] Administrators can create a venue (live: POST /admin/venues = 201; no-auth = 401)
+- [x] Administrators can create sections and seats (live: 201)
+- [x] Events can be assigned to venues (live: 201)
+- [x] Event inventory available through APIs (schedule seatmap = 192 priced seats, 3 tiers)
 
 ## Phase 2 — Authentication & Security (verified)
 - **Schema (migration 0002):** users, roles, permissions, user_roles, role_permissions, sessions, audit_logs; seeded roles (customer/venue_admin/super_admin) + permissions.

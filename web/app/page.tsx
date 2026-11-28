@@ -76,10 +76,10 @@ export default function Home() {
           </p>
           <div className="mt-10 flex items-center justify-center gap-4">
             <Link
-              href="#venues"
+              href="/events"
               className="rounded-[--radius] bg-gold px-6 py-3 text-sm font-medium text-midnight transition-transform hover:-translate-y-0.5"
             >
-              Explore venues
+              Explore events
             </Link>
             <Link
               href="#how"

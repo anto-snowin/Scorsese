@@ -1,0 +1,13 @@
+DROP TRIGGER IF EXISTS events_updated_at ON events;
+DROP TRIGGER IF EXISTS venues_updated_at ON venues;
+DROP TABLE IF EXISTS event_seats;
+DROP TABLE IF EXISTS event_schedules;
+DROP TABLE IF EXISTS events;
+DROP TABLE IF EXISTS venue_obstacles;
+DROP TABLE IF EXISTS venue_targets;
+DROP TABLE IF EXISTS seat_geometry;
+DROP TABLE IF EXISTS seats;
+DROP TABLE IF EXISTS sections;
+DROP TABLE IF EXISTS venue_model_versions;
+DROP TABLE IF EXISTS venue_models;
+DROP TABLE IF EXISTS venues;

@@ -44,7 +44,23 @@ async function request<T>(
 export type User = { id: string; email: string };
 export type Me = { id: string; email: string; roles: string[] };
 
+export type EventSummary = {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  venue_name?: string;
+  city?: string;
+};
+
 export const api = {
+  listEvents: (category?: string, city?: string) => {
+    const p = new URLSearchParams();
+    if (category) p.set("category", category);
+    if (city) p.set("city", city);
+    const qs = p.toString();
+    return request<{ events: EventSummary[] }>(`/events${qs ? `?${qs}` : ""}`);
+  },
   register: (email: string, password: string) =>
     request<User>("/auth/register", {
       method: "POST",
