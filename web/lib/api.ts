@@ -73,4 +73,19 @@ export const api = {
     }),
   logout: () => request<{ status: string }>("/auth/logout", { method: "POST" }),
   me: () => request<Me>("/me"),
+
+  getEvent: (id: string) =>
+    request<{ event: EventSummary; schedules: ScheduleRef[] }>(`/events/${id}`),
+  getVenueSeatmap: (venueId: string) =>
+    request<import("./seatmap").VenueSeatMap>(`/venues/${venueId}/seatmap`),
+  getScheduleSeatmap: (scheduleId: string) =>
+    request<import("./seatmap").ScheduleInventory>(
+      `/schedules/${scheduleId}/seatmap`,
+    ),
+};
+
+export type ScheduleRef = {
+  id: string;
+  starts_at: string;
+  status: string;
 };

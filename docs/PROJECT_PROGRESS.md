@@ -2,7 +2,7 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-29 · **Current phase:** 3 → 4
+**Last updated:** 2026-11-29 · **Current phase:** 4 → 5
 
 ## Phase status
 | Phase | Title | Status | Commit |
@@ -10,8 +10,22 @@ Updated after every phase. Live source of truth for status.
 | 0 | Research & Architecture | 🟢 Complete (pushed) | `dd797d8` (rewritten author) |
 | 1 | Project Foundation | 🟢 Complete (verified) | `99576c0` |
 | 2 | Authentication & Security | 🟢 Complete (verified) | `4ebea00` |
-| 3 | Venue & Event Management | 🟢 Complete (verified) | (this commit) |
-| 4 | Cinema 3D Visualization | 🟡 Next | — |
+| 3 | Venue & Event Management | 🟢 Complete (verified) | `f95febc` |
+| 4 | Cinema 3D Visualization | 🟢 Complete (build-verified) | (this commit) |
+| 5 | Stadium 3D Visualization | 🟡 Next | — |
+
+## Phase 4 — Cinema 3D Visualization (build-verified)
+- **Approach (ADR-0009):** procedural R3F geometry generated from DB seat coordinates — no Blender dependency; scene positions provably equal backend metadata.
+- **3D engine:** React Three Fiber + drei. `CinemaCanvas` renders floor, emissive screen (from venue target), obstruction boxes, and **instanced seats** (`<Instances>` = one draw call) colored by section/availability/selection. OrbitControls (rotate/zoom/pan). Click a seat → selection; hover highlight; section hover-highlight.
+- **Viewer:** `VenueViewer` lazy-loads the canvas (`dynamic`, `ssr:false`), shows a seat metadata panel (section/row/seat/price/status/position) and a **2D fallback** when WebGL is unavailable. Geometry-tier label always shown ("not a verified real-world view").
+- **Data flow:** explore page merges venue seatmap (geometry) + schedule inventory (price/status) by seat_id. Event detail → "Explore seats in 3D".
+- **Tests:** Vitest unit tests for the merge (seat coords preserved exactly, section + inventory resolved). CI runs `npm test`.
+
+### Phase 4 acceptance
+- [x] Users can explore the cinema in 3D (rotate/zoom/pan, instanced seats) — build-verified
+- [x] Individual seats are selectable (click → panel) — build-verified
+- [x] Selected seats match backend metadata (panel shows the exact API seat object at its DB coordinates; merge unit-tested)
+- Note: interactive runtime confirmed via build + data pipeline + unit tests; a Playwright visual pass lands in Phase 10.
 
 ## Phase 3 — Venue & Event Management (verified)
 - **Schema (migration 0003):** venues, venue_models, venue_model_versions, sections, seats, seat_geometry, venue_targets, venue_obstacles, events, event_schedules, event_seats — shared metric coordinate frame.
