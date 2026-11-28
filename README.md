@@ -10,17 +10,28 @@ Supported venue types: **cinemas / movie theatres, cricket stadiums, football st
 
 ## ⚠️ Implementation Status
 
-This repository is in **Phase 0 — Research & Architecture**. The code application is **not yet implemented**. What exists today is the engineering blueprint:
+This repository is in **Phase 1 — Project Foundation**. Scaffolding is in place; most runtime verification is pending local tooling (Go install + Docker Desktop running).
 
 | Area | Status |
 |------|--------|
-| Architecture & design docs | ✅ In progress (Phase 0) |
-| Backend (Go) | ⛔ Not started |
-| Frontend (Next.js) | ⛔ Not started |
-| Database (PostgreSQL/PostGIS) | ⛔ Not started |
-| 3D engine | ⛔ Not started |
+| Architecture & design docs | ✅ Complete (Phase 0) |
+| Frontend (Next.js + luxury design system) | ✅ Scaffolded, **build verified** |
+| Backend (Go API skeleton + health) | 🟡 Code complete, build/run **pending Go install** |
+| Database (PostgreSQL/PostGIS) | 🟡 Compose + init + migration written, **pending Docker Desktop** |
+| Redis | 🟡 Compose + client written, **pending Docker Desktop** |
+| 3D engine | ⛔ Not started (Phase 4) |
 
 Nothing in this README describes a feature as working unless the table above says so. See [`docs/PROJECT_PROGRESS.md`](docs/PROJECT_PROGRESS.md) for live status.
+
+## Monorepo layout
+```
+web/                 Next.js frontend (App Router, Tailwind v4, luxury design system)
+api/                 Go backend (cmd/api + internal/ modules)
+db/migrations/       Versioned SQL migrations (golang-migrate format)
+deploy/postgres/     Dev DB init (extensions + least-privilege roles)
+docker-compose.yml   postgres+postgis, redis, minio
+docs/                Architecture, security, roadmap, ADRs
+```
 
 ---
 
@@ -50,12 +61,25 @@ Nothing in this README describes a feature as working unless the table above say
 | [DECISION_LOG](docs/DECISION_LOG.md) | Architecture decision records |
 | [PROJECT_PROGRESS](docs/PROJECT_PROGRESS.md) | Live phase/task tracker |
 
-## Quick Start (will be populated in Phase 1)
+## Quick Start
+
+Prerequisites: Node 22+, Go 1.23+, Docker Desktop (running), and [golang-migrate](https://github.com/golang-migrate/migrate) for DB migrations.
 
 ```bash
-cp .env.example .env      # fill in local values
-docker compose up -d      # postgres, redis, minio (planned)
-# backend + frontend run commands added in Phase 1
+cp .env.example .env            # fill local values (mock mode needs no real secrets)
+
+# 1. Infrastructure
+docker compose up -d            # postgres+postgis, redis, minio
+
+# 2. Database migrations (migrator role)
+make migrate                    # or: migrate -path db/migrations -database "<MIGRATION_DATABASE_URL>" up
+
+# 3. Backend API  (http://localhost:8080)
+cd api && go mod tidy && go run ./cmd/api
+#   health: GET /healthz (live) · GET /readyz (db+redis readiness)
+
+# 4. Frontend  (http://localhost:3000)
+cd web && npm install && npm run dev
 ```
 
 ## Security

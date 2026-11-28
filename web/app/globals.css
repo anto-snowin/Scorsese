@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+  Scorsese luxury design system — single source of truth for tokens.
+  Deep charcoal/midnight surfaces, warm ivory type, champagne-gold accents.
+  The app is dark-first by design (a premium cinema feel).
+*/
+
+:root {
+  /* Surfaces */
+  --color-midnight: #0e0f13;
+  --color-charcoal: #15161a;
+  --color-elevated: #1c1e24;
+  --color-line: #2a2c34;
+
+  /* Typography */
+  --color-ivory: #f3eee4;
+  --color-muted: #a8a398;
+
+  /* Accents */
+  --color-gold: #c9a24b;
+  --color-gold-soft: #d8bd80;
+  --color-bronze: #8c6a3a;
+
+  /* Semantic */
+  --color-success: #6fae7a;
+  --color-danger: #c96a5f;
+
+  /* Base aliases used by body */
+  --background: var(--color-midnight);
+  --foreground: var(--color-ivory);
+
+  /* Radii & motion */
+  --radius-base: 0.5rem;
+  --ease-lux: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-midnight: var(--color-midnight);
+  --color-charcoal: var(--color-charcoal);
+  --color-elevated: var(--color-elevated);
+  --color-line: var(--color-line);
+  --color-ivory: var(--color-ivory);
+  --color-muted: var(--color-muted);
+  --color-gold: var(--color-gold);
+  --color-gold-soft: var(--color-gold-soft);
+  --color-bronze: var(--color-bronze);
+  --color-success: var(--color-success);
+  --color-danger: var(--color-danger);
+
+  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-sans-body), ui-sans-serif, system-ui, sans-serif;
+
+  --radius: var(--radius-base);
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Thin gold selection */
+::selection {
+  background: color-mix(in srgb, var(--color-gold) 30%, transparent);
+  color: var(--color-ivory);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
