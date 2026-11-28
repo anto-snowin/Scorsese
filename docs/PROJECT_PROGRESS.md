@@ -7,7 +7,7 @@ Updated after every phase. Live source of truth for status.
 ## Phase status
 | Phase | Title | Status | Commit |
 |------:|-------|--------|--------|
-| 0 | Research & Architecture | 🟡 In progress | (pending) |
+| 0 | Research & Architecture | 🟢 Complete (pushed) | `1599155` |
 | 1 | Project Foundation | ⬜ Not started | — |
 | 2 | Authentication & Security | ⬜ Not started | — |
 | 3 | Venue & Event Management | ⬜ Not started | — |
@@ -30,7 +30,7 @@ Updated after every phase. Live source of truth for status.
 - Phase 0 local commit; present plan for review.
 
 ## Pending / blockers
-- 🔴 **GitHub auth** — `gh` not authenticated; pushes blocked. Need `gh auth login` or `GH_TOKEN`.
+- 🟢 **GitHub push** — working via cached git HTTPS credentials (Windows Credential Manager); Phase 0 verified on remote. Note: `gh` CLI itself is not authenticated (run `gh auth login` if gh-based API calls are needed).
 - 🟠 **Go toolchain** — not installed; needed from Phase 1.
 - 🟠 **Blender** — needed Phase 4–5 (or licensed placeholder GLBs).
 - ⚪ **REA MCP** — deferred; install needs session restart; not required yet.
