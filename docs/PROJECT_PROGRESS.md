@@ -8,7 +8,7 @@ Updated after every phase. Live source of truth for status.
 | Phase | Title | Status | Commit |
 |------:|-------|--------|--------|
 | 0 | Research & Architecture | 🟢 Complete (pushed) | `dd797d8` (rewritten author) |
-| 1 | Project Foundation | 🟡 Scaffolded; runtime verification pending | — |
+| 1 | Project Foundation | 🟢 Complete (verified) | `c675fe7`+ |
 | 2 | Authentication & Security | ⬜ Not started | — |
 | 3 | Venue & Event Management | ⬜ Not started | — |
 | 4 | Cinema 3D Visualization | ⬜ Not started | — |
@@ -40,13 +40,20 @@ Updated after every phase. Live source of truth for status.
 - 🟠 **Blender** — needed Phase 4–5.
 - ⚪ **REA MCP** — deferred (ADR-0008).
 
-## Phase 1 acceptance checklist
+## Phase 1 acceptance checklist — ALL PASS ✅
 - [x] Frontend starts (build verified)
-- [ ] Backend starts (pending Go)
-- [ ] Database connects (pending Docker)
-- [ ] Redis connects (pending Docker)
-- [ ] Health checks pass (pending Go+Docker)
-- [x] No secrets committed (diff verified)
+- [x] Backend starts (go run ./cmd/api, verified)
+- [x] Database connects (app role, `/readyz` database:ok)
+- [x] Redis connects (`/readyz` redis:ok)
+- [x] Health checks pass (`/healthz` 200, `/readyz` 200)
+- [x] No secrets committed (diff verified; logs show db/redis/jwt redacted)
+
+**Bonus security verification:** `scorsese_app` role can SELECT but is DENIED
+`CREATE TABLE` (least-privilege DDL separation confirmed live).
+
+## Environment resolved
+- Go 1.27.4 installed ✅ · Docker Desktop running ✅ · golang-migrate installed ✅
+- MinIO image switched to quay.io (Docker Hub `latest` retired); not needed until Phase 3.
 
 ## Known bugs
 - None observed (backend not yet runtime-tested).

@@ -35,7 +35,8 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    # Community image is distributed via quay.io (Docker Hub 'latest' was retired).
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: scorsese_dev
