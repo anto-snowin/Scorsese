@@ -2,7 +2,7 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-29 · **Current phase:** 4 → 5
+**Last updated:** 2026-11-30 · **Current phase:** 5 → 6
 
 ## Phase status
 | Phase | Title | Status | Commit |
@@ -11,8 +11,19 @@ Updated after every phase. Live source of truth for status.
 | 1 | Project Foundation | 🟢 Complete (verified) | `99576c0` |
 | 2 | Authentication & Security | 🟢 Complete (verified) | `4ebea00` |
 | 3 | Venue & Event Management | 🟢 Complete (verified) | `f95febc` |
-| 4 | Cinema 3D Visualization | 🟢 Complete (build-verified) | (this commit) |
-| 5 | Stadium 3D Visualization | 🟡 Next | — |
+| 4 | Cinema 3D Visualization | 🟢 Complete (build-verified) | `d21da6d` |
+| 5 | Stadium 3D Visualization | 🟢 Complete (verified) | (this commit) |
+| 6 | Seat View Simulation | 🟡 Next | — |
+
+## Phase 5 — Stadium 3D Visualization (verified)
+- **Seed:** procedural cricket stadium "Oval Cricket Ground" — tiered bowl, 8 compass×tier sections (4 lower + 4 upper), **2,520 seats** facing the centre, a pitch/field target; published cricket event + schedule + 2,520 priced inventory seats.
+- **3D engine generalized** (`VenueCanvas` replaces the cinema-only canvas): renders a screen plane (cinema) or a green field with pitch strip (stadium) from the venue target; **auto-fitting camera** from seat bounds (20m cinema → ~180m stadium bowl).
+- **Performance:** seats render as a single raw `THREE.InstancedMesh` (one draw call, static matrices, per-instance colors) with `instanceId` picking.
+
+### Phase 5 acceptance — verified
+- [x] Users can explore the stadium (8 sections, 2,520 seats, pitch target; field rendered)
+- [x] Seat selection works across tiers (2 tiers, seat Y 2–16m, instanced picking)
+- [x] Scene performs acceptably (2,520 seats = 1 draw call via InstancedMesh)
 
 ## Phase 4 — Cinema 3D Visualization (build-verified)
 - **Approach (ADR-0009):** procedural R3F geometry generated from DB seat coordinates — no Blender dependency; scene positions provably equal backend metadata.

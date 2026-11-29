@@ -7,7 +7,7 @@ import { formatPrice } from "@/lib/merge";
 
 // The 3D canvas is client-only and lazy-loaded so the heavy three.js bundle
 // never blocks initial render or runs during SSR.
-const CinemaCanvas = dynamic(() => import("./CinemaCanvas"), {
+const VenueCanvas = dynamic(() => import("./VenueCanvas"), {
   ssr: false,
   loading: () => (
     <div className="flex h-full items-center justify-center text-muted">
@@ -51,7 +51,7 @@ export function VenueViewer({
       {/* Viewport */}
       <div className="relative h-[60vh] min-h-[420px] overflow-hidden rounded-[--radius] border border-line">
         {supportsWebGL ? (
-          <CinemaCanvas
+          <VenueCanvas
             seats={seats}
             targets={targets}
             obstacles={obstacles}
