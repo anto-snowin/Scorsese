@@ -25,6 +25,7 @@ import (
 	"github.com/anto-snowin/scorsese/api/internal/platform/config"
 	"github.com/anto-snowin/scorsese/api/internal/platform/database"
 	"github.com/anto-snowin/scorsese/api/internal/platform/logging"
+	"github.com/anto-snowin/scorsese/api/internal/seatintelligence"
 	"github.com/anto-snowin/scorsese/api/internal/venues"
 )
 
@@ -69,6 +70,7 @@ func run() error {
 	adminHandler := admin.NewHandler(db.Pool)
 	venuesHandler := venues.NewHandler(venues.NewService(venues.NewRepository(db.Pool)))
 	eventsHandler := events.NewHandler(events.NewService(events.NewRepository(db.Pool)))
+	seatIntelHandler := seatintelligence.NewHandler(seatintelligence.NewService(seatintelligence.NewRepository(db.Pool)))
 	healthHandler := &health.Handler{DB: db, Redis: redis}
 
 	// Rate limiters (per client IP).
@@ -95,6 +97,7 @@ func run() error {
 	mux.HandleFunc("GET /api/v1/events", eventsHandler.ListPublic)
 	mux.HandleFunc("GET /api/v1/events/{id}", eventsHandler.Get)
 	mux.HandleFunc("GET /api/v1/schedules/{id}/seatmap", eventsHandler.ScheduleSeatmap)
+	mux.HandleFunc("GET /api/v1/seats/{seatId}/view", seatIntelHandler.SeatView)
 
 	// Admin (deny-by-default: RequireAuth + RequirePermission on every route).
 	mux.Handle("GET /api/v1/admin/stats",

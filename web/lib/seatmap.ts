@@ -81,6 +81,23 @@ export type ScheduleInventory = {
   seats: EventSeat[];
 };
 
+export type ViewScore = {
+  seat_id: string;
+  distance_m: number;
+  viewing_angle_deg: number;
+  elevation_deg: number;
+  obstructed: boolean;
+  obstruction_label?: string;
+  visibility: number;
+  angle_score: number;
+  distance_score: number;
+  elevation_score: number;
+  overall: number;
+  geometry_tier: string;
+  algo_version: string;
+  explanation: string[];
+};
+
 // A seat merged from geometry + inventory, ready for the 3D scene.
 export type RenderSeat = SeatGeometry & {
   section_color: string;

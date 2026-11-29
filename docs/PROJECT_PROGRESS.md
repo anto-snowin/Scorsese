@@ -2,7 +2,7 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-30 · **Current phase:** 5 → 6
+**Last updated:** 2026-11-30 · **Current phase:** 6 → 7
 
 ## Phase status
 | Phase | Title | Status | Commit |
@@ -12,8 +12,20 @@ Updated after every phase. Live source of truth for status.
 | 2 | Authentication & Security | 🟢 Complete (verified) | `4ebea00` |
 | 3 | Venue & Event Management | 🟢 Complete (verified) | `f95febc` |
 | 4 | Cinema 3D Visualization | 🟢 Complete (build-verified) | `d21da6d` |
-| 5 | Stadium 3D Visualization | 🟢 Complete (verified) | (this commit) |
-| 6 | Seat View Simulation | 🟡 Next | — |
+| 5 | Stadium 3D Visualization | 🟢 Complete (verified) | `fe4d8a8` |
+| 6 | Seat View Simulation | 🟢 Complete (verified) | (this commit) |
+| 7 | Ticketing & Booking | 🟡 Next | — |
+
+## Phase 6 — Seat View Simulation (verified)
+- **Backend `seatintelligence`:** deterministic geometry — eye-point from seat + eye_height, ray→target line of sight, **ray-AABB obstruction detection**, viewing-angle, distance, and elevation scoring with venue-type bands; weighted overall; full explanation; `algo_version` recorded. Public endpoint `GET /seats/{seatId}/view`.
+- **Frontend:** first-person **"Preview the view from this seat"** (camera at eye-point looking at the target, drag to look around, exit button); live seat-quality panel (overall + visibility/distance/angle/elevation meters, obstruction warning), always-visible geometry-tier honesty label.
+- **Tests:** 6 Go geometry tests (pillar blocks view, clear LOS, distance/angle ordering, determinism, ray-AABB).
+
+### Phase 6 acceptance — verified
+- [x] Selected seat produces a distinct camera perspective (first-person eye-point + lookAt target)
+- [x] Known test obstructions are detected (live: rear-stalls seat behind pillar → obstructed, visibility 15; balcony correctly sees *over* the 5m pillar)
+- [x] Visibility calculations pass geometric test cases (6 unit tests)
+- [x] Approximate geometry clearly labelled (geometry_tier in API + UI banner)
 
 ## Phase 5 — Stadium 3D Visualization (verified)
 - **Seed:** procedural cricket stadium "Oval Cricket Ground" — tiered bowl, 8 compass×tier sections (4 lower + 4 upper), **2,520 seats** facing the centre, a pitch/field target; published cricket event + schedule + 2,520 priced inventory seats.

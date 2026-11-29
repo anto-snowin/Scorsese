@@ -82,6 +82,8 @@ export const api = {
     request<import("./seatmap").ScheduleInventory>(
       `/schedules/${scheduleId}/seatmap`,
     ),
+  getSeatView: (seatId: string) =>
+    request<import("./seatmap").ViewScore>(`/seats/${seatId}/view`),
 };
 
 export type ScheduleRef = {

@@ -1,10 +1,38 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { Canvas } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { RenderSeat, Target, Obstacle } from "@/lib/seatmap";
+
+export type Preview = { eye: [number, number, number]; target: [number, number, number] };
+
+type OrbitRef = { target: THREE.Vector3; update: () => void };
+
+// First-person controls: place the camera at the seat eye point looking at the
+// target, then let the user drag to look around from there.
+function PreviewControls({ preview }: { preview: Preview }) {
+  const { camera } = useThree();
+  const ref = useRef<OrbitRef>(null);
+  useEffect(() => {
+    camera.position.set(preview.eye[0], preview.eye[1], preview.eye[2]);
+    if (ref.current) {
+      ref.current.target.set(preview.target[0], preview.target[1], preview.target[2]);
+      ref.current.update();
+    }
+  }, [camera, preview]);
+  return (
+    <OrbitControls
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ref={ref as any}
+      enablePan={false}
+      enableZoom
+      minDistance={0.3}
+      maxDistance={400}
+    />
+  );
+}
 
 const GOLD = "#C9A24B";
 
@@ -163,6 +191,7 @@ export default function VenueCanvas({
   selectedId,
   highlightSection,
   onSelect,
+  preview,
 }: {
   seats: RenderSeat[];
   targets: Target[];
@@ -170,6 +199,7 @@ export default function VenueCanvas({
   selectedId: string | null;
   highlightSection: string | null;
   onSelect: (seat: RenderSeat) => void;
+  preview?: Preview | null;
 }) {
   const { center, camPos, size } = useFrame(seats, targets);
   const screen = targets.find((t) => t.kind === "screen" || t.kind === "stage");
@@ -207,13 +237,17 @@ export default function VenueCanvas({
         onSelect={onSelect}
       />
 
-      <OrbitControls
-        target={[center.x, center.y, center.z]}
-        enablePan
-        maxPolarAngle={Math.PI / 2.05}
-        minDistance={size * 0.15}
-        maxDistance={size * 3}
-      />
+      {preview ? (
+        <PreviewControls preview={preview} />
+      ) : (
+        <OrbitControls
+          target={[center.x, center.y, center.z]}
+          enablePan
+          maxPolarAngle={Math.PI / 2.05}
+          minDistance={size * 0.15}
+          maxDistance={size * 3}
+        />
+      )}
     </Canvas>
   );
 }

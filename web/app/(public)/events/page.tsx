@@ -13,24 +13,42 @@ const categories = [
 ];
 
 export default function EventsPage() {
-  const [events, setEvents] = useState<EventSummary[] | null>(null);
-  const [category, setCategory] = useState("");
+  // Results are tagged with the category they belong to, so loading/current
+  // state is derived rather than set synchronously inside the effect.
+  const [result, setResult] = useState<{
+    category: string;
+    events: EventSummary[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState("");
 
   useEffect(() => {
-    setEvents(null);
-    setError(null);
+    let cancelled = false;
     api
       .listEvents(category || undefined)
-      .then((r) => setEvents(r.events))
-      .catch((e) =>
-        setError(
-          e instanceof ApiRequestError
-            ? e.message
-            : "Could not reach the server.",
-        ),
+      .then((r) => !cancelled && setResult({ category, events: r.events }))
+      .catch(
+        (e) =>
+          !cancelled &&
+          setError(
+            e instanceof ApiRequestError
+              ? e.message
+              : "Could not reach the server.",
+          ),
       );
+    return () => {
+      cancelled = true;
+    };
   }, [category]);
+
+  function selectCategory(key: string) {
+    setError(null);
+    setCategory(key);
+  }
+
+  const events =
+    result && result.category === category ? result.events : null;
+  const loading = !error && events === null;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-16">
@@ -46,7 +64,7 @@ export default function EventsPage() {
         {categories.map((c) => (
           <button
             key={c.key}
-            onClick={() => setCategory(c.key)}
+            onClick={() => selectCategory(c.key)}
             className={`rounded-[--radius] border px-4 py-2 text-sm transition-colors ${
               category === c.key
                 ? "border-gold bg-gold/10 text-gold"
@@ -60,9 +78,7 @@ export default function EventsPage() {
 
       <div className="mt-10">
         {error && <p className="text-danger">{error}</p>}
-        {!error && events === null && (
-          <p className="text-muted">Loading events…</p>
-        )}
+        {loading && <p className="text-muted">Loading events…</p>}
         {events && events.length === 0 && (
           <p className="text-muted">No events found in this category yet.</p>
         )}
