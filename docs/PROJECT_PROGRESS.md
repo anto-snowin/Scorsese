@@ -2,7 +2,7 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-30 · **Current phase:** 8 → 9
+**Last updated:** 2026-11-30 · **Current phase:** 9 → 10
 
 ## Phase status
 | Phase | Title | Status | Commit |
@@ -15,8 +15,22 @@ Updated after every phase. Live source of truth for status.
 | 5 | Stadium 3D Visualization | 🟢 Complete (verified) | `fe4d8a8` |
 | 6 | Seat View Simulation | 🟢 Complete (verified) | `e556cff` |
 | 7 | Ticketing & Booking | 🟢 Complete (verified) | `d32d70e` |
-| 8 | Seat Intelligence & Recommendations | 🟢 Complete (verified) | (this commit) |
-| 9 | Complete UI & Integration | 🟡 Next | — |
+| 8 | Seat Intelligence & Recommendations | 🟢 Complete (verified) | `834e5d9` |
+| 9 | Complete UI & Integration | 🟢 Complete (verified) | (this commit) |
+| 10 | QA & Production Readiness | 🟡 Next | — |
+
+## Phase 9 — Complete UI & Integration (verified)
+- **Shared auth-aware header** (sticky, backdrop blur) on every page: Events / Bookings / Admin / profile / sign-out, reflecting the session via `/me`.
+- **New pages:** profile, admin dashboard (stats + venues + users tables, 401→login / 403→access-restricted), and in-explorer **seat comparison** (add up to 4 seats, compare overall/distance/price/obstruction).
+- Landing refactored to use the global header; recommendations + comparison wired into the 3D explorer.
+- Responsive (max-w containers, responsive grids, 16px mobile gutters); loading/error/empty states throughout; consistent luxury tokens.
+
+### Phase 9 acceptance — verified
+- [x] Complete user journey works (all routes serve; backend flows verified end-to-end across phases)
+- [x] No broken navigation (live: /, /events, /login, /register, /profile, /bookings, /admin all → 200)
+- [x] Responsive layout (grids collapse; mobile gutters)
+- [x] Error/loading/empty states on every data view
+- [x] Luxury design system consistent (shared header, tokens, Playfair + Inter)
 
 ## Phase 8 — Seat Intelligence & Recommendations (verified)
 - **Backend `recommendations`:** composes the Phase 6 deterministic scorer with live schedule inventory (price + availability). Best View (rank by overall), Best Value (quality-per-rupee), budget filtering, and seat comparison. Only available seats recommended. Deterministic sort with seat_id tiebreaker; every result carries explanations that trace to the scoring inputs.

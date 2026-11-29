@@ -70,7 +70,20 @@ export function VenueViewer({
   const [recMode, setRecMode] = useState<"best_view" | "best_value">(
     "best_view",
   );
+  const [compare, setCompare] = useState<
+    { seat: RenderSeat; score: ViewScore }[]
+  >([]);
   const supportsWebGL = useMemo(() => webglAvailable(), []);
+
+  function addToCompare() {
+    if (!selected || !score) return;
+    setCompare((prev) => {
+      if (prev.some((c) => c.seat.id === selected.id) || prev.length >= 4) {
+        return prev;
+      }
+      return [...prev, { seat: selected, score }];
+    });
+  }
 
   const seatById = useMemo(
     () => new Map(seats.map((s) => [s.id, s])),
@@ -272,13 +285,23 @@ export function VenueViewer({
                 )}
               </div>
 
-              <button
-                onClick={enterPreview}
-                disabled={!primaryTarget}
-                className="mt-4 w-full rounded-[--radius] border border-gold/50 px-4 py-2.5 text-sm font-medium text-gold transition-colors hover:bg-gold/10 disabled:opacity-50"
-              >
-                Preview the view from this seat
-              </button>
+              <div className="mt-4 flex gap-2">
+                <button
+                  onClick={enterPreview}
+                  disabled={!primaryTarget}
+                  className="flex-1 rounded-[--radius] border border-gold/50 px-4 py-2.5 text-sm font-medium text-gold transition-colors hover:bg-gold/10 disabled:opacity-50"
+                >
+                  Preview view
+                </button>
+                <button
+                  onClick={addToCompare}
+                  disabled={!score || compare.length >= 4}
+                  title="Add to comparison"
+                  className="rounded-[--radius] border border-line px-4 py-2.5 text-sm text-ivory transition-colors hover:border-gold/50 disabled:opacity-50"
+                >
+                  + Compare
+                </button>
+              </div>
 
               {/* Booking */}
               {selected.status === "available" && selected.event_seat_id && (
@@ -371,6 +394,47 @@ export function VenueViewer({
             ))}
           </div>
         </div>
+
+        {/* Comparison */}
+        {compare.length > 0 && (
+          <div className="rounded-[--radius] border border-line bg-elevated/50 p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg text-ivory">Compare</h3>
+              <button
+                onClick={() => setCompare([])}
+                className="text-xs text-muted hover:text-ivory"
+              >
+                Clear
+              </button>
+            </div>
+            <div className="mt-3 space-y-2">
+              {compare.map((c) => (
+                <div
+                  key={c.seat.id}
+                  className="rounded-[--radius] border border-line p-3 text-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <button
+                      onClick={() => handleSelect(c.seat)}
+                      className="text-ivory hover:text-gold"
+                    >
+                      {c.seat.section_name} {c.seat.row_label}
+                      {c.seat.seat_number}
+                    </button>
+                    <span className="font-display text-gold">
+                      {c.score.overall}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    {formatPrice(c.seat.price_cents, c.seat.currency)} ·{" "}
+                    {c.score.distance_m} m ·{" "}
+                    {c.score.obstructed ? "obstructed" : "clear view"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </aside>
     </div>
   );

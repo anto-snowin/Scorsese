@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import "./globals.css";
+import { SiteHeader } from "@/components/site/SiteHeader";
 
 // Elegant display serif for headings; highly readable modern sans for body.
 const display = Playfair_Display({
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${display.variable} ${sans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-midnight text-ivory">
+        <SiteHeader />
         {children}
       </body>
     </html>

@@ -28,29 +28,6 @@ const steps = [
 export default function Home() {
   return (
     <main className="flex-1">
-      {/* Header */}
-      <header className="border-b border-line/60">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
-          <span className="font-display text-xl tracking-wide text-ivory">
-            Scorsese
-          </span>
-          <nav className="hidden gap-8 text-sm text-muted sm:flex">
-            <Link className="transition-colors hover:text-ivory" href="#how">
-              How it works
-            </Link>
-            <Link className="transition-colors hover:text-ivory" href="#venues">
-              Venues
-            </Link>
-          </nav>
-          <Link
-            href="/login"
-            className="rounded-[--radius] border border-gold/40 px-4 py-2 text-sm text-gold transition-colors hover:border-gold hover:bg-gold/10"
-          >
-            Sign in
-          </Link>
-        </div>
-      </header>
-
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div

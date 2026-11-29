@@ -104,6 +104,18 @@ export const api = {
     }),
   myBookings: () => request<{ bookings: Booking[] }>("/me/bookings"),
 
+  // Admin (server enforces RBAC; these 401/403 for non-admins).
+  adminStats: () =>
+    request<{ stats: Record<string, number> }>("/admin/stats"),
+  adminVenues: () =>
+    request<{ venues: { id: string; name: string; type: string; status: string }[] }>(
+      "/admin/venues",
+    ),
+  adminUsers: () =>
+    request<{ users: { id: string; email: string; status: string }[] }>(
+      "/admin/users",
+    ),
+
   getRecommendations: (
     scheduleId: string,
     mode: "best_view" | "best_value",
