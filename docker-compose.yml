@@ -34,9 +34,13 @@ services:
       timeout: 3s
       retries: 10
 
+  # Object storage for venue models. OPTIONAL for local dev — the demo app does
+  # not exercise uploads. It only starts when you ask for the 'storage' profile:
+  #   docker compose --profile storage up -d
+  # A plain `docker compose up -d` starts just postgres + redis.
   minio:
-    # Community image is distributed via quay.io (Docker Hub 'latest' was retired).
-    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    profiles: ["storage"]
+    image: chainguard/minio:latest
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: scorsese_dev
@@ -46,8 +50,3 @@ services:
       - "9001:9001"
     volumes:
       - ./miniodata:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
