@@ -37,6 +37,9 @@ type Config struct {
 	SessionCookieName string
 	SessionTTL        time.Duration
 
+	PaymentProvider      string
+	PaymentWebhookSecret string // secret
+
 	LogLevel string
 }
 
@@ -56,6 +59,9 @@ func Load() (*Config, error) {
 
 		SessionCookieName: getenv("SESSION_COOKIE_NAME", "scorsese_session"),
 		SessionTTL:        time.Duration(getenvInt("SESSION_TTL_MINUTES", 60)) * time.Minute,
+
+		PaymentProvider:      getenv("PAYMENT_PROVIDER", "mock"),
+		PaymentWebhookSecret: os.Getenv("PAYMENT_WEBHOOK_SECRET"),
 
 		LogLevel: getenv("LOG_LEVEL", "info"),
 	}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import type {
   RenderSeat,
   Target,
@@ -10,7 +11,7 @@ import type {
   ViewScore,
 } from "@/lib/seatmap";
 import type { Preview } from "./VenueCanvas";
-import { api } from "@/lib/api";
+import { api, ApiRequestError, type Booking } from "@/lib/api";
 import { formatPrice } from "@/lib/merge";
 
 // The 3D canvas is client-only and lazy-loaded so the heavy three.js bundle
@@ -43,18 +44,53 @@ export function VenueViewer({
   obstacles,
   sections,
   tier,
+  scheduleId,
 }: {
   seats: RenderSeat[];
   targets: Target[];
   obstacles: Obstacle[];
   sections: Section[];
   tier: string;
+  scheduleId: string;
 }) {
+  const router = useRouter();
   const [selected, setSelected] = useState<RenderSeat | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [score, setScore] = useState<ViewScore | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const supportsWebGL = useMemo(() => webglAvailable(), []);
+
+  // Hold -> book -> pay, each step idempotent on the server.
+  async function bookSeat(seat: RenderSeat) {
+    if (!seat.event_seat_id) return;
+    setBookingBusy(true);
+    setBookingError(null);
+    try {
+      const { holds } = await api.createHold(scheduleId, [seat.event_seat_id]);
+      const key = crypto.randomUUID();
+      const created = await api.createBooking(
+        holds.map((h) => h.id),
+        key,
+      );
+      const confirmed = await api.payBooking(created.id, crypto.randomUUID());
+      setBooking(confirmed);
+    } catch (e) {
+      if (e instanceof ApiRequestError && e.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setBookingError(
+        e instanceof ApiRequestError
+          ? e.message
+          : "Booking failed. Please try again.",
+      );
+    } finally {
+      setBookingBusy(false);
+    }
+  }
 
   const primaryTarget = targets.find((t) =>
     ["screen", "stage", "pitch", "goal"].includes(t.kind),
@@ -132,6 +168,31 @@ export function VenueViewer({
 
       {/* Side panel */}
       <aside className="space-y-6">
+        {booking && (
+          <div className="rounded-[--radius] border border-gold/50 bg-gold/10 p-5">
+            <h3 className="font-display text-lg text-gold">
+              Booking {booking.status === "confirmed" ? "confirmed" : booking.status}
+            </h3>
+            <p className="mt-1 text-sm text-muted">
+              {formatPrice(booking.total_cents, booking.currency)} ·{" "}
+              {booking.tickets?.length ?? 0} ticket(s)
+            </p>
+            {booking.tickets?.map((t) => (
+              <div key={t.id} className="mt-3">
+                <p className="text-xs text-muted">Ticket / QR code</p>
+                <code className="mt-1 block break-all rounded bg-midnight px-3 py-2 text-xs text-ivory">
+                  {t.qr_token}
+                </code>
+              </div>
+            ))}
+            <button
+              onClick={() => setBooking(null)}
+              className="mt-4 w-full rounded-[--radius] border border-line px-4 py-2 text-sm text-ivory hover:border-gold/50"
+            >
+              Done
+            </button>
+          </div>
+        )}
         <div className="rounded-[--radius] border border-line bg-elevated/50 p-5">
           <h3 className="font-display text-lg text-ivory">Selected seat</h3>
           {selected ? (
@@ -183,10 +244,31 @@ export function VenueViewer({
               <button
                 onClick={enterPreview}
                 disabled={!primaryTarget}
-                className="mt-4 w-full rounded-[--radius] bg-gold px-4 py-2.5 text-sm font-medium text-midnight transition-opacity disabled:opacity-50"
+                className="mt-4 w-full rounded-[--radius] border border-gold/50 px-4 py-2.5 text-sm font-medium text-gold transition-colors hover:bg-gold/10 disabled:opacity-50"
               >
                 Preview the view from this seat
               </button>
+
+              {/* Booking */}
+              {selected.status === "available" && selected.event_seat_id && (
+                <button
+                  onClick={() => bookSeat(selected)}
+                  disabled={bookingBusy}
+                  className="mt-2 w-full rounded-[--radius] bg-gold px-4 py-2.5 text-sm font-medium text-midnight transition-opacity disabled:opacity-60"
+                >
+                  {bookingBusy
+                    ? "Booking…"
+                    : `Book this seat · ${formatPrice(selected.price_cents, selected.currency)}`}
+                </button>
+              )}
+              {selected.status && selected.status !== "available" && (
+                <p className="mt-2 text-center text-xs text-muted">
+                  This seat is {selected.status}.
+                </p>
+              )}
+              {bookingError && (
+                <p className="mt-2 text-sm text-danger">{bookingError}</p>
+              )}
             </>
           ) : (
             <p className="mt-3 text-sm text-muted">

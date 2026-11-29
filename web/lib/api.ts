@@ -84,6 +84,35 @@ export const api = {
     ),
   getSeatView: (seatId: string) =>
     request<import("./seatmap").ViewScore>(`/seats/${seatId}/view`),
+
+  // Booking flow (requires an authenticated session cookie).
+  createHold: (scheduleId: string, eventSeatIds: string[]) =>
+    request<{ holds: { id: string; event_seat_id: string }[] }>(
+      `/schedules/${scheduleId}/holds`,
+      { method: "POST", body: JSON.stringify({ seat_ids: eventSeatIds }) },
+    ),
+  createBooking: (holdIds: string[], idempotencyKey: string) =>
+    request<Booking>("/bookings", {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({ hold_ids: holdIds }),
+    }),
+  payBooking: (bookingId: string, idempotencyKey: string) =>
+    request<Booking>(`/bookings/${bookingId}/pay`, {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+  myBookings: () => request<{ bookings: Booking[] }>("/me/bookings"),
+};
+
+export type Ticket = { id: string; qr_token: string };
+export type Booking = {
+  id: string;
+  status: string;
+  total_cents: number;
+  currency: string;
+  created_at: string;
+  tickets?: Ticket[];
 };
 
 export type ScheduleRef = {

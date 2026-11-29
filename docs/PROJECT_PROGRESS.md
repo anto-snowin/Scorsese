@@ -2,7 +2,7 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-30 · **Current phase:** 6 → 7
+**Last updated:** 2026-11-30 · **Current phase:** 7 → 8
 
 ## Phase status
 | Phase | Title | Status | Commit |
@@ -13,8 +13,24 @@ Updated after every phase. Live source of truth for status.
 | 3 | Venue & Event Management | 🟢 Complete (verified) | `f95febc` |
 | 4 | Cinema 3D Visualization | 🟢 Complete (build-verified) | `d21da6d` |
 | 5 | Stadium 3D Visualization | 🟢 Complete (verified) | `fe4d8a8` |
-| 6 | Seat View Simulation | 🟢 Complete (verified) | (this commit) |
-| 7 | Ticketing & Booking | 🟡 Next | — |
+| 6 | Seat View Simulation | 🟢 Complete (verified) | `e556cff` |
+| 7 | Ticketing & Booking | 🟢 Complete (verified) | (this commit) |
+| 8 | Seat Intelligence & Recommendations | 🟡 Next | — |
+
+## Phase 7 — Ticketing & Booking (verified)
+- **Schema (migration 0004):** seat_holds, bookings, booking_items, payments, refunds, tickets. Partial unique index = at most one active hold per seat.
+- **Backend `bookings`:** hold (SELECT…FOR UPDATE row-lock + status gate), release, create booking from holds, pay via payment abstraction, booking history, ticket issuance. Background **sweeper** releases expired holds + stale pending bookings.
+- **`payments`:** `Provider` interface + deterministic `MockProvider` (fail sentinel for declines) + HMAC webhook signature verification.
+- **Idempotency:** booking idempotency_key + payment idempotency_key (UNIQUE); replays are no-ops.
+- **Frontend:** "Book this seat" (hold→book→pay) with QR ticket display + login redirect on 401; booking-history page.
+- **Tests:** concurrency (20 racers → 1 wins), lifecycle, payment idempotency, decline, hold release; payments unit tests.
+
+### Phase 7 acceptance — verified (unit + live HTTP)
+- [x] Double booking prevented (test: 20 racers→1; live: user2→409; seat→booked)
+- [x] Failed/expired holds handled (release→available; sweeper; decline→not confirmed)
+- [x] Booking confirmation reliable (hold→book→pay→confirmed + ticket)
+- [x] Payment callbacks idempotent (re-pay same key→200, 1 payment, 1 ticket)
+- [x] BOLA guarded (cross-user booking read→403) · unauth→401
 
 ## Phase 6 — Seat View Simulation (verified)
 - **Backend `seatintelligence`:** deterministic geometry — eye-point from seat + eye_height, ray→target line of sight, **ray-AABB obstruction detection**, viewing-angle, distance, and elevation scoring with venue-type bands; weighted overall; full explanation; `algo_version` recorded. Public endpoint `GET /seats/{seatId}/view`.

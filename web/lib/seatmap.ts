@@ -102,6 +102,7 @@ export type ViewScore = {
 export type RenderSeat = SeatGeometry & {
   section_color: string;
   section_name: string;
+  event_seat_id?: string; // event_seats.id — needed to hold/book
   price_cents?: number;
   currency?: string;
   status?: EventSeat["status"];

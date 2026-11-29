@@ -18,8 +18,10 @@ import (
 	"github.com/anto-snowin/scorsese/api/internal/audit"
 	"github.com/anto-snowin/scorsese/api/internal/auth"
 	"github.com/anto-snowin/scorsese/api/internal/authz"
+	"github.com/anto-snowin/scorsese/api/internal/bookings"
 	"github.com/anto-snowin/scorsese/api/internal/events"
 	"github.com/anto-snowin/scorsese/api/internal/health"
+	"github.com/anto-snowin/scorsese/api/internal/payments"
 	"github.com/anto-snowin/scorsese/api/internal/middleware"
 	"github.com/anto-snowin/scorsese/api/internal/platform/cache"
 	"github.com/anto-snowin/scorsese/api/internal/platform/config"
@@ -71,6 +73,12 @@ func run() error {
 	venuesHandler := venues.NewHandler(venues.NewService(venues.NewRepository(db.Pool)))
 	eventsHandler := events.NewHandler(events.NewService(events.NewRepository(db.Pool)))
 	seatIntelHandler := seatintelligence.NewHandler(seatintelligence.NewService(seatintelligence.NewRepository(db.Pool)))
+
+	paymentProvider := payments.NewMockProvider(cfg.PaymentWebhookSecret)
+	bookingsRepo := bookings.NewRepository(db.Pool)
+	bookingsSvc := bookings.NewService(bookingsRepo, paymentProvider, auditLog)
+	bookingsHandler := bookings.NewHandler(bookingsSvc)
+
 	healthHandler := &health.Handler{DB: db, Redis: redis}
 
 	// Rate limiters (per client IP).
@@ -89,6 +97,14 @@ func run() error {
 
 	// Authenticated user.
 	mux.Handle("GET /api/v1/me", guard.RequireAuth(http.HandlerFunc(authHandler.Me)))
+
+	// Booking (all authenticated; row-level locking prevents double-booking).
+	mux.Handle("POST /api/v1/schedules/{id}/holds", guard.RequireAuth(http.HandlerFunc(bookingsHandler.CreateHold)))
+	mux.Handle("DELETE /api/v1/holds/{id}", guard.RequireAuth(http.HandlerFunc(bookingsHandler.ReleaseHold)))
+	mux.Handle("POST /api/v1/bookings", guard.RequireAuth(http.HandlerFunc(bookingsHandler.CreateBooking)))
+	mux.Handle("POST /api/v1/bookings/{id}/pay", guard.RequireAuth(http.HandlerFunc(bookingsHandler.Pay)))
+	mux.Handle("GET /api/v1/me/bookings", guard.RequireAuth(http.HandlerFunc(bookingsHandler.ListMine)))
+	mux.Handle("GET /api/v1/bookings/{id}", guard.RequireAuth(http.HandlerFunc(bookingsHandler.Get)))
 
 	// Public catalog reads.
 	mux.HandleFunc("GET /api/v1/venues", venuesHandler.ListPublic)
@@ -152,6 +168,27 @@ func run() error {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 20,
 	}
+
+	// Background sweeper: release expired holds and stale pending bookings.
+	sweepStop := make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(60 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-sweepStop:
+				return
+			case <-ticker.C:
+				holds, bks, err := bookingsSvc.Sweep(context.Background())
+				if err != nil {
+					logger.Error("hold sweep failed", "error", err)
+				} else if holds > 0 || bks > 0 {
+					logger.Info("hold sweep", "expired_holds", holds, "expired_bookings", bks)
+				}
+			}
+		}
+	}()
+	defer close(sweepStop)
 
 	shutdownErr := make(chan error, 1)
 	go func() {

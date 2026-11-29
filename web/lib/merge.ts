@@ -24,6 +24,7 @@ export function mergeSeats(
       ...g,
       section_color: colorBySection.get(g.section_id) ?? "#C9A24B",
       section_name: nameBySection.get(g.section_id) ?? "",
+      event_seat_id: inv?.id,
       price_cents: inv?.price_cents,
       currency: inv?.currency,
       status: inv?.status,

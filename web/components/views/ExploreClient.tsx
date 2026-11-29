@@ -77,6 +77,7 @@ export function ExploreClient({ scheduleId }: { scheduleId: string }) {
             obstacles={data.obstacles}
             sections={data.sections}
             tier={data.venue.geometry_tier}
+            scheduleId={scheduleId}
           />
         </>
       )}

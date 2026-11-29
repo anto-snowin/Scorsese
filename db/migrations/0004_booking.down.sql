@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS tickets;
+DROP TABLE IF EXISTS refunds;
+DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS booking_items;
+DROP TABLE IF EXISTS bookings;
+DROP TABLE IF EXISTS seat_holds;
