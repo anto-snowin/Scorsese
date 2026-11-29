@@ -22,6 +22,7 @@ import (
 	"github.com/anto-snowin/scorsese/api/internal/events"
 	"github.com/anto-snowin/scorsese/api/internal/health"
 	"github.com/anto-snowin/scorsese/api/internal/payments"
+	"github.com/anto-snowin/scorsese/api/internal/recommendations"
 	"github.com/anto-snowin/scorsese/api/internal/middleware"
 	"github.com/anto-snowin/scorsese/api/internal/platform/cache"
 	"github.com/anto-snowin/scorsese/api/internal/platform/config"
@@ -71,8 +72,11 @@ func run() error {
 	guard := authz.NewMiddleware(authSvc, cfg.SessionCookieName)
 	adminHandler := admin.NewHandler(db.Pool)
 	venuesHandler := venues.NewHandler(venues.NewService(venues.NewRepository(db.Pool)))
-	eventsHandler := events.NewHandler(events.NewService(events.NewRepository(db.Pool)))
-	seatIntelHandler := seatintelligence.NewHandler(seatintelligence.NewService(seatintelligence.NewRepository(db.Pool)))
+	eventsSvc := events.NewService(events.NewRepository(db.Pool))
+	eventsHandler := events.NewHandler(eventsSvc)
+	seatIntelSvc := seatintelligence.NewService(seatintelligence.NewRepository(db.Pool))
+	seatIntelHandler := seatintelligence.NewHandler(seatIntelSvc)
+	recsHandler := recommendations.NewHandler(recommendations.NewService(eventsSvc, seatIntelSvc))
 
 	paymentProvider := payments.NewMockProvider(cfg.PaymentWebhookSecret)
 	bookingsRepo := bookings.NewRepository(db.Pool)
@@ -114,6 +118,8 @@ func run() error {
 	mux.HandleFunc("GET /api/v1/events/{id}", eventsHandler.Get)
 	mux.HandleFunc("GET /api/v1/schedules/{id}/seatmap", eventsHandler.ScheduleSeatmap)
 	mux.HandleFunc("GET /api/v1/seats/{seatId}/view", seatIntelHandler.SeatView)
+	mux.HandleFunc("GET /api/v1/schedules/{id}/recommendations", recsHandler.Recommend)
+	mux.HandleFunc("POST /api/v1/schedules/{id}/compare", recsHandler.Compare)
 
 	// Admin (deny-by-default: RequireAuth + RequirePermission on every route).
 	mux.Handle("GET /api/v1/admin/stats",

@@ -11,7 +11,12 @@ import type {
   ViewScore,
 } from "@/lib/seatmap";
 import type { Preview } from "./VenueCanvas";
-import { api, ApiRequestError, type Booking } from "@/lib/api";
+import {
+  api,
+  ApiRequestError,
+  type Booking,
+  type Recommendation,
+} from "@/lib/api";
 import { formatPrice } from "@/lib/merge";
 
 // The 3D canvas is client-only and lazy-loaded so the heavy three.js bundle
@@ -61,7 +66,33 @@ export function VenueViewer({
   const [booking, setBooking] = useState<Booking | null>(null);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  const [recs, setRecs] = useState<Recommendation[] | null>(null);
+  const [recMode, setRecMode] = useState<"best_view" | "best_value">(
+    "best_view",
+  );
   const supportsWebGL = useMemo(() => webglAvailable(), []);
+
+  const seatById = useMemo(
+    () => new Map(seats.map((s) => [s.id, s])),
+    [seats],
+  );
+
+  // Fetch recommendations whenever the mode changes.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getRecommendations(scheduleId, recMode, undefined, 6)
+      .then((r) => !cancelled && setRecs(r.recommendations))
+      .catch(() => !cancelled && setRecs([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [scheduleId, recMode]);
+
+  function selectBySeatId(seatId: string) {
+    const seat = seatById.get(seatId);
+    if (seat) handleSelect(seat);
+  }
 
   // Hold -> book -> pay, each step idempotent on the server.
   async function bookSeat(seat: RenderSeat) {
@@ -297,6 +328,48 @@ export function VenueViewer({
             ))}
           </ul>
           <p className="mt-3 text-xs text-muted">Hover to highlight a section.</p>
+        </div>
+
+        {/* Recommendations */}
+        <div className="rounded-[--radius] border border-line bg-elevated/50 p-5">
+          <h3 className="font-display text-lg text-ivory">Recommended seats</h3>
+          <div className="mt-3 flex gap-2">
+            {(["best_view", "best_value"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setRecMode(m)}
+                className={`rounded-[--radius] border px-3 py-1.5 text-xs transition-colors ${
+                  recMode === m
+                    ? "border-gold bg-gold/10 text-gold"
+                    : "border-line text-muted hover:border-gold/40"
+                }`}
+              >
+                {m === "best_view" ? "Best view" : "Best value"}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 space-y-2">
+            {recs === null && <p className="text-sm text-muted">Finding seats…</p>}
+            {recs && recs.length === 0 && (
+              <p className="text-sm text-muted">No available seats to recommend.</p>
+            )}
+            {recs?.map((r) => (
+              <button
+                key={r.event_seat_id}
+                onClick={() => selectBySeatId(r.seat_id)}
+                className="flex w-full items-center justify-between rounded-[--radius] border border-line px-3 py-2 text-left text-sm transition-colors hover:border-gold/40"
+              >
+                <span className="text-ivory">
+                  {r.row_label}
+                  {r.seat_number}
+                </span>
+                <span className="flex items-center gap-3 text-xs text-muted">
+                  <span className="text-gold">{r.overall}/100</span>
+                  <span>{formatPrice(r.price_cents, r.currency)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </aside>
     </div>

@@ -103,6 +103,31 @@ export const api = {
       headers: { "Idempotency-Key": idempotencyKey },
     }),
   myBookings: () => request<{ bookings: Booking[] }>("/me/bookings"),
+
+  getRecommendations: (
+    scheduleId: string,
+    mode: "best_view" | "best_value",
+    budgetCents?: number,
+    limit = 6,
+  ) => {
+    const p = new URLSearchParams({ mode, limit: String(limit) });
+    if (budgetCents && budgetCents > 0) p.set("budget", String(budgetCents));
+    return request<{ mode: string; recommendations: Recommendation[] }>(
+      `/schedules/${scheduleId}/recommendations?${p.toString()}`,
+    );
+  },
+};
+
+export type Recommendation = {
+  seat_id: string;
+  event_seat_id: string;
+  row_label: string;
+  seat_number: number;
+  price_cents: number;
+  currency: string;
+  overall: number;
+  value_score: number;
+  reasons: string[];
 };
 
 export type Ticket = { id: string; qr_token: string };

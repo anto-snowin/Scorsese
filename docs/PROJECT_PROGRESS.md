@@ -2,7 +2,7 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-30 · **Current phase:** 7 → 8
+**Last updated:** 2026-11-30 · **Current phase:** 8 → 9
 
 ## Phase status
 | Phase | Title | Status | Commit |
@@ -14,8 +14,19 @@ Updated after every phase. Live source of truth for status.
 | 4 | Cinema 3D Visualization | 🟢 Complete (build-verified) | `d21da6d` |
 | 5 | Stadium 3D Visualization | 🟢 Complete (verified) | `fe4d8a8` |
 | 6 | Seat View Simulation | 🟢 Complete (verified) | `e556cff` |
-| 7 | Ticketing & Booking | 🟢 Complete (verified) | (this commit) |
-| 8 | Seat Intelligence & Recommendations | 🟡 Next | — |
+| 7 | Ticketing & Booking | 🟢 Complete (verified) | `d32d70e` |
+| 8 | Seat Intelligence & Recommendations | 🟢 Complete (verified) | (this commit) |
+| 9 | Complete UI & Integration | 🟡 Next | — |
+
+## Phase 8 — Seat Intelligence & Recommendations (verified)
+- **Backend `recommendations`:** composes the Phase 6 deterministic scorer with live schedule inventory (price + availability). Best View (rank by overall), Best Value (quality-per-rupee), budget filtering, and seat comparison. Only available seats recommended. Deterministic sort with seat_id tiebreaker; every result carries explanations that trace to the scoring inputs.
+- **Frontend:** recommendations panel in the explorer (Best view / Best value toggle); clicking a recommendation selects that seat in the 3D view.
+- **Tests:** 6 unit tests (best-view ordering, best-value ordering, budget filter, determinism, explanation traceability, compare order) via stubbed inventory + scorer.
+
+### Phase 8 acceptance — verified
+- [x] Recommendations use real seat metadata + inventory (live: cinema best-view 100/100, best-value front stalls)
+- [x] Ranking deterministic + testable (unit tests; stable tiebreaker)
+- [x] Explanations correspond to actual scoring inputs (test asserts score explanation flows through)
 
 ## Phase 7 — Ticketing & Booking (verified)
 - **Schema (migration 0004):** seat_holds, bookings, booking_items, payments, refunds, tickets. Partial unique index = at most one active hold per seat.
