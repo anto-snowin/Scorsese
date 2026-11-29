@@ -1,16 +1,36 @@
-# Deployment — Scorsese (planned)
+# Deployment — Scorsese
 
-> Status: **planned**. Concrete, verified deployment instructions are produced/validated in Phase 1 (local) and Phase 10 (production readiness). Nothing here is claimed as verified yet.
+> Status: local development is **verified** (DB/Redis connect, migrations, seed,
+> API + frontend served). Production images build; a real production target
+> (managed DB, secret manager, real payments, admin MFA) is a documented,
+> deliberate next step.
 
-## Local development (target shape — Phase 1)
+## Local development (verified)
 ```bash
-cp .env.example .env            # fill local values (no real secrets needed for mock mode)
+cp .env.example .env            # fill local values (mock mode needs no real secrets)
 docker compose up -d            # postgres+postgis, redis, minio
 make migrate                    # apply DB migrations (migrator role)
+make seed                       # demo cinema + stadium + events + inventory
 make backend                    # run Go API (:8080)
-npm --prefix web run dev        # run Next.js (:3000)
+cd web && npm install && npm run dev   # run Next.js (:3000)
 ```
 Health: `GET /healthz` (live), `GET /readyz` (DB+Redis). CI must pass before merge.
+
+## Production images (verified to build)
+- **API:** `api/Dockerfile` — multi-stage Go build → distroless non-root; image ~21 MB, static binary, `EXPOSE 8080`.
+  ```bash
+  docker build -t scorsese-api ./api
+  ```
+- **Web:** `web/Dockerfile` — Node 22 multi-stage → `next start`; pass public config at build time only:
+  ```bash
+  docker build --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.com -t scorsese-web ./web
+  ```
+Neither image contains secrets; runtime secrets are injected via environment at deploy time.
+
+## Backup & retention
+- **Postgres:** managed automated backups (daily full + PITR/WAL) in production; `pg_dump` for dev snapshots. Restore drills documented before go-live.
+- **Object storage (venue models):** versioned bucket; models are regenerable from source.
+- **Retention:** audit logs ~1y, recommendation logs ~90d (configurable; see DATABASE_DESIGN).
 
 ## Services (Docker Compose, dev)
 - `postgres` (PostGIS image) — volume `pgdata/` (gitignored)
@@ -35,7 +55,13 @@ Lint/typecheck → unit → integration (containers) → security scans (secret 
 - Admin MFA enabled; real payment provider configured server-side.
 - Separate prod config; secret manager (not `.env` files) for prod secrets.
 
-## Open items / blockers
-- GitHub push currently blocked (gh not authenticated).
-- Go toolchain not installed locally yet.
-- Hosting target (Vercel/other for FE; container host for Go) to be decided — see [DECISION_LOG](DECISION_LOG.md).
+## Production readiness checklist (before go-live)
+- [ ] Managed Postgres (+PostGIS), TLS, restricted network, automated backups + restore drill.
+- [ ] Secret manager (not `.env`) for prod secrets; rotate JWT/payment/storage keys.
+- [ ] Real payment provider wired server-side; webhook signature verification enabled.
+- [ ] Admin **MFA** enforced; `APP_ENV=production` so config validation requires strong secrets and rejects wildcard CORS.
+- [ ] CDN in front of object storage for GLB assets.
+- [ ] OpenTelemetry exporter + error monitoring + alerts.
+- [ ] Hosting target chosen (container host for Go API; container or Vercel-style host for the frontend).
+
+Resolved during development: Go toolchain installed, Docker-based infra verified, images build, CI green, GitHub pushes working.

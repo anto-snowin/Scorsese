@@ -2,7 +2,7 @@
 
 Updated after every phase. Live source of truth for status.
 
-**Last updated:** 2026-11-30 · **Current phase:** 9 → 10
+**Last updated:** 2026-11-30 · **Current phase:** 10 (complete) 🎉
 
 ## Phase status
 | Phase | Title | Status | Commit |
@@ -16,8 +16,27 @@ Updated after every phase. Live source of truth for status.
 | 6 | Seat View Simulation | 🟢 Complete (verified) | `e556cff` |
 | 7 | Ticketing & Booking | 🟢 Complete (verified) | `d32d70e` |
 | 8 | Seat Intelligence & Recommendations | 🟢 Complete (verified) | `834e5d9` |
-| 9 | Complete UI & Integration | 🟢 Complete (verified) | (this commit) |
-| 10 | QA & Production Readiness | 🟡 Next | — |
+| 9 | Complete UI & Integration | 🟢 Complete (verified) | `7bb116d` |
+| 10 | QA & Production Readiness | 🟢 Complete (verified) | (this commit) |
+
+## Phase 10 — QA & Production Readiness (verified)
+- **Tests:** Go unit + integration across 10 packages (incl. booking concurrency, RBAC/BOLA, idempotency, geometry/obstruction, recommendations); frontend Vitest; **Playwright E2E smoke (3 passing)**. CI runs all plus gitleaks + govulncheck.
+- **Deployment:** production Dockerfiles — API distroless/non-root (**image built, ~21 MB**), web Node multi-stage; `.dockerignore` for both; E2E wired into CI.
+- **Docs:** README rewritten to reflect the implemented app; DEPLOYMENT updated with verified commands, image builds, backup strategy, and a go-live checklist.
+- **DB optimization:** indexes on hot paths (event_seats(schedule,status), sessions/holds expiry, audit, FKs); least-privilege runtime role.
+
+### Phase 10 acceptance — verified
+- [x] All required automated tests pass (Go 10/10 packages; frontend unit; E2E 3/3)
+- [x] No known critical/high security issues unresolved (residual risks documented in THREAT_MODEL)
+- [x] No secrets exposed (diff-verified; log redaction; only .env.example tracked)
+- [x] Deployment instructions verified (local flow + API image build)
+- [x] README reflects the actual application
+- [x] All phase commits exist on remote `main`
+
+## Definition of Done — status
+Frontend ✅ · Go backend ✅ · Postgres+Redis ✅ · user auth ✅ · admin auth secure ✅ · admin APIs server-side authz ✅ · cinema 3D ✅ · stadium 3D ✅ · seat selection ✅ · first-person preview ✅ · visibility/obstruction ✅ · seat scores ✅ · comparison ✅ · recommendations ✅ · booking/inventory ✅ · double-booking prevented ✅ · payment simulation ✅ · admin venue mgmt ✅ · responsive luxury UI ✅ · automated tests pass ✅ · security checks done ✅ · docs accurate ✅ · all phase commits pushed ✅ · deployment instructions verified ✅.
+
+Separately documented (not activated): real payment provider, admin MFA, verified real-world venue geometry, commercial ticket partnerships.
 
 ## Phase 9 — Complete UI & Integration (verified)
 - **Shared auth-aware header** (sticky, backdrop blur) on every page: Events / Bookings / Admin / profile / sign-out, reflecting the session via `/me`.
